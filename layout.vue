@@ -2,36 +2,36 @@
   <section class="monaco-editor-shell" :class="{ 'theseed-dark-mode': theme === 'vs-dark', 'is-expanded': isExpanded }">
     <div class="format-toolbar" role="toolbar" :aria-label="editorText('toolbar')">
       <div class="toolbar-group">
-        <GeneralButton class="toolbar-button" type="event" :title="editorText('undo')" @click="editor?.trigger('toolbar', 'undo')"><font-awesome-icon :icon="icons.undo"/></GeneralButton>
-        <GeneralButton class="toolbar-button" type="event" :title="editorText('redo')" @click="editor?.trigger('toolbar', 'redo')"><font-awesome-icon :icon="icons.redo"/></GeneralButton>
+        <GeneralButton class="toolbar-button" type="event" :title="editorText('undo')" @click="runCommand('undo')"><font-awesome-icon :icon="icons.undo"/></GeneralButton>
+        <GeneralButton class="toolbar-button" type="event" :title="editorText('redo')" @click="runCommand('redo')"><font-awesome-icon :icon="icons.redo"/></GeneralButton>
         <div class="toolbar-divider"/>
-        <GeneralButton class="toolbar-button" type="event" :title="editorText('findReplace')" @click="editor?.trigger('toolbar', 'actions.find')"><font-awesome-icon :icon="icons.search"/></GeneralButton>
+        <GeneralButton class="toolbar-button" type="event" :title="editorText('findReplace')" @click="runCommand('actions.find')"><font-awesome-icon :icon="icons.search"/></GeneralButton>
         <div class="toolbar-divider"/>
-        <ContextMenu ref="colorMenu" :title="editorText('fontSize')" :popperClass="['context-menu', 'max-size', 'editor-context-menu', { 'theseed-dark-mode-context-menu': theme === 'vs-dark' }]">
+        <ContextMenu :title="editorText('fontSize')" :popperClass="menuClass">
           <GeneralButton class="toolbar-button" type="event" :title="editorText('fontSize')"><font-awesome-icon :icon="icons.fontSize"/><font-awesome-icon class="toolbar-caret" :icon="icons.caretDown"/></GeneralButton>
             <template #menu><div><GeneralButton v-for="item in fontSizes" :key="item.value" type="event" class="font-size-option" @click="applyFontSize(item.value)"><span>{{editorText(item.key)}}</span><span class="font-size-preview" :class="`font-size-preview--${item.value.replace('-', 'minus')}`">Aa</span></GeneralButton></div></template>
         </ContextMenu>
-        <ContextMenu :title="editorText('fontColor')" :popperClass="['context-menu', 'max-size', 'editor-context-menu', { 'theseed-dark-mode-context-menu': theme === 'vs-dark' }]">
+        <ContextMenu :title="editorText('fontColor')" :popperClass="menuClass">
           <GeneralButton class="toolbar-button" type="event" :title="editorText('fontColor')"><font-awesome-icon :icon="icons.palette"/></GeneralButton>
           <template #menu>
             <div class="color-menu">
               <label for="editor-color">{{editorText('fontColor')}}</label>
               <div class="color-field"><InputField id="editor-color" v-model="color" type="color" class="color-picker-input"/><InputField v-model="color" type="text" class="color-text-input"/></div>
               <br><CheckBox v-model="darkColorEnabled">{{editorText('darkColor')}}</CheckBox>
-              <div :key="darkColorEnabled" class="color-field"><InputField id="editor-dark-color" v-model="darkColor" type="color" class="color-picker-input" :disabled="!darkColorEnabled"/><InputField v-model="darkColor" type="text" class="color-text-input" :disabled="!darkColorEnabled"/></div>
+              <div :key="String(darkColorEnabled)" class="color-field"><InputField id="editor-dark-color" v-model="darkColor" type="color" class="color-picker-input" :disabled="!darkColorEnabled"/><InputField v-model="darkColor" type="text" class="color-text-input" :disabled="!darkColorEnabled"/></div>
               <div class="insert-actions"><GeneralButton submit type="event" @click="insertColor">{{editorText('insert')}}</GeneralButton></div>
             </div>
           </template>
         </ContextMenu>
-        <ContextMenu :title="editorText('alignment')" :popperClass="['context-menu', 'max-size', 'editor-context-menu', { 'theseed-dark-mode-context-menu': theme === 'vs-dark' }]">
+        <ContextMenu :title="editorText('alignment')" :popperClass="menuClass">
           <GeneralButton class="toolbar-button" type="event" :title="editorText('alignment')"><font-awesome-icon :icon="icons.align"/></GeneralButton>
           <template #menu><div class="vertical-menu"><GeneralButton v-for="item in alignments" :key="item.value" type="event" @click="insertWikiBlock('style', item.value)">{{editorText(item.key)}}</GeneralButton></div></template>
         </ContextMenu>
-        <ContextMenu :title="editorText('folding')" :popperClass="['context-menu', 'max-size', 'editor-context-menu', { 'theseed-dark-mode-context-menu': theme === 'vs-dark' }]">
+        <ContextMenu :title="editorText('folding')" :popperClass="menuClass">
           <GeneralButton class="toolbar-button" type="event" :title="editorText('folding')"><font-awesome-icon :icon="icons.fold"/></GeneralButton>
           <template #menu><div class="vertical-menu"><GeneralButton type="event" @click="insertWikiBlock('folding')">{{editorText('foldingInsert')}}</GeneralButton><GeneralButton type="event" @click="insertHorizontalRule">{{editorText('horizontalRule')}}</GeneralButton></div></template>
         </ContextMenu>
-        <ContextMenu :title="editorText('table')" :popperClass="['context-menu', 'max-size', 'editor-context-menu', { 'theseed-dark-mode-context-menu': theme === 'vs-dark' }]">
+        <ContextMenu :title="editorText('table')" :popperClass="menuClass">
           <GeneralButton class="toolbar-button" type="event" :title="editorText('table')"><font-awesome-icon :icon="icons.table"/></GeneralButton>
           <template #menu><div class="table-menu"><label>{{editorText('tableRows')}}<InputField v-model="table.rows" type="number" min="1" max="20"/></label><label>{{editorText('tableColumns')}}<InputField v-model="table.columns" type="number" min="1" max="12"/></label><div class="table-actions"><GeneralButton type="event" @click="addTableRow">{{editorText('addTableRow')}}</GeneralButton><GeneralButton type="event" @click="addTableColumn">{{editorText('addTableColumn')}}</GeneralButton></div><div class="insert-actions"><GeneralButton submit type="event" @click="insertTable">{{editorText('insert')}}</GeneralButton></div></div></template>
         </ContextMenu>
@@ -45,16 +45,16 @@
       </div>
       <div class="toolbar-divider"/>
       <div class="toolbar-group">
-        <ContextMenu :title="editorText('heading')" :popperClass="['context-menu', 'max-size', 'editor-context-menu', 'heading-menu', { 'theseed-dark-mode-context-menu': theme === 'vs-dark' }]">
+        <ContextMenu :title="editorText('heading')" :popperClass="[...menuClass, 'heading-menu']">
           <GeneralButton class="toolbar-button" type="event" :title="editorText('heading')"><font-awesome-icon :icon="icons.heading"/><font-awesome-icon class="toolbar-caret" :icon="icons.caretDown"/></GeneralButton>
           <template #menu><div><GeneralButton v-for="level in 6" :key="level" type="event" class="heading-option" @click="applyHeading(level)"><span>{{editorText('headingLevel', { level })}}</span><span class="heading-preview">{{'='.repeat(level)}} {{editorText('headingLevel', { level })}} {{'='.repeat(level)}}</span></GeneralButton></div></template>
         </ContextMenu>
-        <GeneralButton class="toolbar-button" type="event" :title="editorText('list')" @click.stop="applyLinePrefix('* ')"><font-awesome-icon :icon="icons.list"/></GeneralButton>
-        <GeneralButton class="toolbar-button" type="event" :title="editorText('orderedList')" @click.stop="applyLinePrefix('1. ')"><font-awesome-icon :icon="icons.listNumbers"/></GeneralButton>
+        <GeneralButton class="toolbar-button" type="event" :title="editorText('list')" @click.stop="applyLinePrefix(' * ')"><font-awesome-icon :icon="icons.list"/></GeneralButton>
+        <GeneralButton class="toolbar-button" type="event" :title="editorText('orderedList')" @click.stop="applyLinePrefix(' 1. ')"><font-awesome-icon :icon="icons.listNumbers"/></GeneralButton>
         <GeneralButton class="toolbar-button" type="event" :title="editorText('quote')" @click="applyLinePrefix('> ')"><font-awesome-icon :icon="icons.quote"/></GeneralButton>
         <GeneralButton class="toolbar-button" type="event" :title="editorText('footnote')" @click.stop="applyFormat('footnote')"><font-awesome-icon :icon="icons.note"/></GeneralButton>
         <GeneralButton class="toolbar-button" type="event" :title="editorText('comment')" @click.stop="applyLinePrefix('## ')"><font-awesome-icon :icon="icons.hashtag"/></GeneralButton>
-        <ContextMenu :title="editorText('macro')" :popperClass="['context-menu', 'max-size', 'editor-context-menu', { 'theseed-dark-mode-context-menu': theme === 'vs-dark' }]">
+        <ContextMenu :title="editorText('macro')" :popperClass="menuClass">
           <GeneralButton class="toolbar-button" type="event" :title="editorText('macro')"><font-awesome-icon :icon="icons.macro"/></GeneralButton>
           <template #menu>
             <div class="macro-menu">
@@ -62,17 +62,17 @@
               <InputField id="editor-macro-type" v-model="macro.type" type="text" list="macro-suggestions" :placeholder="editorText('macroType')" autocomplete="off"/>
               <datalist id="macro-suggestions"><option v-for="item in macroTypes" :key="item.value" :value="item.value">{{editorText(item.key)}}</option></datalist>
               <br>
-              <InputField v-model="macro.value" type="text" :placeholder="editorText('content') || '내용'"/>
+              <InputField v-model="macro.value" type="text" :placeholder="editorText('content')"/>
               <div class="insert-actions"><GeneralButton submit type="event" @click="insertMacro">{{editorText('insert')}}</GeneralButton></div>
             </div>
           </template>
         </ContextMenu>
-        <ContextMenu :title="editorText('syntaxHighlight')" :popperClass="['context-menu', 'max-size', 'editor-context-menu', { 'theseed-dark-mode-context-menu': theme === 'vs-dark' }]">
+        <ContextMenu :title="editorText('syntaxHighlight')" :popperClass="menuClass">
           <GeneralButton class="toolbar-button" type="event" :title="editorText('syntaxHighlight')"><font-awesome-icon :icon="icons.code"/></GeneralButton>
           <template #menu>
             <div class="language-menu">
               <label for="editor-language">{{editorText('language')}}</label>
-              <InputField id="editor-language" v-model="language" type="text" list="language-suggestions" :placeholder="editorText('search') || '검색'" autocomplete="off" />
+              <InputField id="editor-language" v-model="language" type="text" list="language-suggestions" :placeholder="editorText('search')" autocomplete="off" />
               <datalist id="language-suggestions">
                 <option v-for="item in languages" :key="item.value" :value="item.value">{{item.value}} / {{item.label}}</option>
               </datalist>
@@ -83,29 +83,29 @@
         <div class="toolbar-divider"/>
       </div>
       <div class="toolbar-group">
-        <ContextMenu :title="editorText('link')" :popperClass="['context-menu', 'max-size', 'editor-context-menu', { 'theseed-dark-mode-context-menu': theme === 'vs-dark' }]">
+        <ContextMenu :title="editorText('link')" :popperClass="menuClass">
           <GeneralButton class="toolbar-button" type="event" :title="editorText('link')"><font-awesome-icon :icon="icons.link"/></GeneralButton>
           <template #menu>
-            <div class="insert-menu link-menu">
-              <CheckBox class="menu-check" v-model="link.targetEnabled">{{editorText('destination')}}</CheckBox>
-              <InputField v-model="link.target" type="text"/>
-              <CheckBox class="menu-check" v-model="link.contentEnabled">{{editorText('content')}}</CheckBox>
-              <InputField v-model="link.content" type="text"/>
+            <div :key="formVersion" class="insert-menu link-menu">
+              <CheckBox :key="`target-${link.targetEnabled}`" class="menu-check" v-model="link.targetEnabled">{{editorText('destination')}}</CheckBox>
+              <InputField v-model="link.target" type="text" @update:modelValue="link.targetEnabled = Boolean($event)"/>
+              <CheckBox :key="`content-${link.contentEnabled}`" class="menu-check" v-model="link.contentEnabled">{{editorText('content')}}</CheckBox>
+              <InputField v-model="link.content" type="text" @update:modelValue="link.contentEnabled = Boolean($event)"/>
               <div class="insert-actions"><GeneralButton submit type="event" @click="insertLink">{{editorText('insert')}}</GeneralButton></div>
             </div>
           </template>
         </ContextMenu>
-        <ContextMenu :title="editorText('image')" :popperClass="['context-menu', 'max-size', 'editor-context-menu', { 'theseed-dark-mode-context-menu': theme === 'vs-dark' }]">
+        <ContextMenu :title="editorText('image')" :popperClass="menuClass">
           <GeneralButton class="toolbar-button" type="event" :title="editorText('image')"><font-awesome-icon :icon="icons.image"/></GeneralButton>
           <template #menu>
-            <div class="insert-menu image-menu">
+            <div :key="formVersion" class="insert-menu image-menu">
               <label>{{editorText('fileName')}}</label>
               <InputField ref="imageName" v-model="image.name" type="text" :hasError="imageNameError" @update:modelValue="imageNameError = false"/>
               <div class="field-grid">
                 <CheckBox class="menu-check" v-model="image.widthEnabled">{{editorText('width')}}</CheckBox>
                 <CheckBox class="menu-check" v-model="image.heightEnabled">{{editorText('height')}}</CheckBox>
-                <div class="unit-field"><InputField v-model="image.width" type="text" :disabled="!image.widthEnabled"/><SelectMenu v-model="image.widthUnit" :disabled="!image.widthEnabled"><option value="px">px</option><option value="%">%</option></SelectMenu></div>
-                <div class="unit-field"><InputField v-model="image.height" type="text" :disabled="!image.heightEnabled"/><SelectMenu v-model="image.heightUnit" :disabled="!image.heightEnabled"><option value="px">px</option><option value="%">%</option></SelectMenu></div>
+                <div class="unit-field"><InputField :key="`width-${image.widthEnabled}`" v-model="image.width" type="text" :disabled="!image.widthEnabled"/><SelectMenu v-model="image.widthUnit" :disabled="!image.widthEnabled"><option value="px">px</option><option value="%">%</option></SelectMenu></div>
+                <div class="unit-field"><InputField :key="`height-${image.heightEnabled}`" v-model="image.height" type="text" :disabled="!image.heightEnabled"/><SelectMenu v-model="image.heightUnit" :disabled="!image.heightEnabled"><option value="px">px</option><option value="%">%</option></SelectMenu></div>
               </div>
               <div class="field-grid">
                 <CheckBox class="menu-check" v-model="image.alignEnabled">{{editorText('align')}}</CheckBox>
@@ -116,8 +116,8 @@
               <div class="field-grid">
                 <CheckBox class="menu-check" v-model="image.backgroundEnabled">{{editorText('backgroundColor')}}</CheckBox>
                 <CheckBox class="menu-check" v-model="image.radiusEnabled">{{editorText('radius')}}</CheckBox>
-                <div class="color-field image-background-field"><InputField v-model="image.background" type="color" class="color-picker-input" :disabled="!image.backgroundEnabled"/><InputField v-model="image.background" type="text" class="color-text-input" :disabled="!image.backgroundEnabled"/></div>
-                <InputField v-model="image.radius" type="text" :disabled="!image.radiusEnabled"/>
+                <div :key="`background-${image.backgroundEnabled}`" class="color-field image-background-field"><InputField v-model="image.background" type="color" class="color-picker-input" :disabled="!image.backgroundEnabled"/><InputField v-model="image.background" type="text" class="color-text-input" :disabled="!image.backgroundEnabled"/></div>
+                <InputField :key="`radius-${image.radiusEnabled}`" v-model="image.radius" type="text" :disabled="!image.radiusEnabled"/>
               </div>
               <div class="field-grid">
                 <CheckBox class="menu-check" v-model="image.themeEnabled">{{editorText('themeOnly')}}</CheckBox>
@@ -129,21 +129,21 @@
             </div>
           </template>
         </ContextMenu>
-        <ContextMenu :title="editorText('video')" :popperClass="['context-menu', 'max-size', 'editor-context-menu', { 'theseed-dark-mode-context-menu': theme === 'vs-dark' }]">
+        <ContextMenu :title="editorText('video')" :popperClass="menuClass">
           <GeneralButton class="toolbar-button" type="event" :title="editorText('video')"><font-awesome-icon :icon="icons.video"/></GeneralButton>
           <template #menu>
-            <div class="insert-menu video-menu">
+            <div :key="formVersion" class="insert-menu video-menu">
               <label>{{editorText('destination')}}</label>
               <InputField v-model="video.url" type="text"/>
               <div class="field-grid video-size-grid">
                 <CheckBox class="menu-check" v-model="video.widthEnabled">{{editorText('width')}}</CheckBox>
                 <CheckBox class="menu-check" v-model="video.heightEnabled">{{editorText('height')}}</CheckBox>
-                <div class="unit-field"><InputField v-model="video.width" type="text" :disabled="!video.widthEnabled"/><SelectMenu v-model="video.widthUnit" :disabled="!video.widthEnabled"><option value="px">px</option><option value="%">%</option></SelectMenu></div>
-                <div class="unit-field"><InputField v-model="video.height" type="text" :disabled="!video.heightEnabled"/><SelectMenu v-model="video.heightUnit" :disabled="!video.heightEnabled"><option value="px">px</option><option value="%">%</option></SelectMenu></div>
+                <div class="unit-field"><InputField :key="`width-${video.widthEnabled}`" v-model="video.width" type="text" :disabled="!video.widthEnabled"/><SelectMenu v-model="video.widthUnit" :disabled="!video.widthEnabled"><option value="px">px</option><option value="%">%</option></SelectMenu></div>
+                <div class="unit-field"><InputField :key="`height-${video.heightEnabled}`" v-model="video.height" type="text" :disabled="!video.heightEnabled"/><SelectMenu v-model="video.heightUnit" :disabled="!video.heightEnabled"><option value="px">px</option></SelectMenu></div>
               </div>
               <div class="external-sites">
                 <p>{{editorText('externalSites')}}</p>
-                <ul class="external-sites-list"><li>{{editorText('naverTv')}}</li><li>{{editorText('niconico')}}</li><li>{{editorText('vimeo')}}</li><li>{{editorText('youtube')}}</li></ul>
+                <ul class="external-sites-list"><li>{{editorText('naverTv')}}</li><li>{{editorText('niconico')}}</li><li>{{editorText('youtube')}}</li></ul>
               </div>
               <div class="insert-actions"><GeneralButton submit type="event" @click="insertVideo">{{editorText('insert')}}</GeneralButton></div>
             </div>
@@ -152,7 +152,7 @@
         <div class="toolbar-divider"/>
       </div>
       <div class="toolbar-spacer"/>
-      <ContextMenu :title="editorText('tools')" :popperClass="['context-menu', 'max-size', 'editor-context-menu', { 'theseed-dark-mode-context-menu': theme === 'vs-dark' }]">
+      <ContextMenu :title="editorText('tools')" :popperClass="menuClass">
         <GeneralButton class="toolbar-button" type="event" :title="editorText('tools')"><font-awesome-icon :icon="icons.tools"/></GeneralButton>
         <template #menu><div class="document-tools-menu">
           <GeneralButton type="event" @click="saveDraft"><font-awesome-icon :icon="icons.save"/><span>{{editorText('saveDraft')}}</span></GeneralButton>
@@ -165,7 +165,7 @@
       </ContextMenu>
     </div>
 
-    <div v-show="!compareMode" ref="div" class="editor-surface"/>
+    <div v-show="!compareMode" ref="div" class="editor-surface"><div v-if="!ready" class="editor-loading">{{editorText(failed ? 'loadFailed' : 'loading')}}</div></div>
     <div v-show="compareMode" ref="compareDiv" class="editor-surface compare-surface"/>
     <footer class="editor-statusbar">
       <div class="statusbar-actions">
@@ -173,14 +173,7 @@
         <div class="toolbar-divider"/>
         <GeneralButton class="toolbar-button toolbar-label" type="event" :title="editorText('compare')" :aria-pressed="compareMode" @click="toggleCompare"><font-awesome-icon :icon="icons.compare"/><span>{{editorText('compare')}}</span></GeneralButton>
       </div>
-      <div class="statusbar-info">
-        <div class="toolbar-divider"/>
-        <span>{{editorText('lineColumn', cursorPosition)}}</span>
-        <div class="toolbar-divider"/>
-        <span>{{editorText('characterCount', { count: characterCount })}} <span class="muted" :title="editorText('characterCountNoSpaces')">({{characterCountNoSpaces}})</span></span>
-        <div class="toolbar-divider"/>
-        <span>{{editorText('lineCount', { count: lineCount })}}</span>
-      </div>
+      <StatusInfo :status="status" :text="editorText"/>
     </footer>
 
   </section>
@@ -194,47 +187,82 @@ import InputField from '@/components/form/inputField'
 import SelectMenu from '@/components/selectMenu'
 import CheckBox from '@/components/form/checkBox'
 import { toast } from 'vue-sonner'
-import {
-  faBold,
-  faAlignCenter,
-  faCaretDown,
-  faCode,
-  faCopy,
-  faFileArrowDown,
-  faFloppyDisk,
-  faHashtag,
-  faHeading,
-  faCompress,
-  faExpand,
-  faImage,
-  faItalic,
-  faLink,
-  faList,
-  faListOl,
-  faMagnifyingGlass,
-  faNoteSticky,
-  faPalette,
-  faPuzzlePiece,
-  faQuoteLeft,
-  faStrikethrough,
-  faSubscript,
-  faSuperscript,
-  faTableColumns,
-  faTable,
-  faTextHeight,
-  faToolbox,
-  faUnderline,
-  faUndo,
-  faVideo,
-  faRedo,
-  faAnglesDown,
-  faXmark
-} from '@fortawesome/free-solid-svg-icons'
-import { default as namumarkRegister } from './namu/vs/languages/namumark'
+import StatusInfo from './statusInfo.vue'
+import icons from './namu/icons'
+import { alignments, fontSizes, languages, macroTypes } from './namu/options'
+import { loadMonaco, setEditorContext } from './namu/loader'
+import { convertHtml } from './namu/convert/html'
+import { Drafts } from './namu/drafts'
 import { QuickAccess } from './namu/toolbar/quickaccess'
+import { clearMarkup, countColumns, findTable, imageMarkup, macroMarkup, tableMarkup, videoMarkup } from './namu/toolbar/markup'
 import koLocale from './locale/ko.json'
 import enLocale from './locale/en.json'
-import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
+
+const autoSaveInterval = 30000
+const markerLimit = 50
+
+const formats = {
+  bold: `'''`,
+  italic: `''`,
+  strike: '~~',
+  underline: '__',
+  subscript: ',,',
+  superscript: '^^',
+  code: { open: '{{{', close: '}}}' },
+  link: { open: '[[', close: ']]' },
+  file: { open: '[[파일:', close: ']]' },
+  footnote: { open: '[* ', close: ']' },
+  include: { open: '[include(', close: ')]' },
+  video: { open: '[youtube(', close: ')]' }
+}
+
+function emptyLink() {
+  return {
+    target: '',
+    content: '',
+    targetEnabled: false,
+    contentEnabled: false
+  }
+}
+
+function emptyImage() {
+  return {
+    name: '',
+    width: '',
+    height: '',
+    widthUnit: 'px',
+    heightUnit: 'px',
+    align: '',
+    fit: '',
+    background: '#ffffff',
+    radius: '',
+    theme: '',
+    widthEnabled: false,
+    heightEnabled: false,
+    alignEnabled: false,
+    fitEnabled: false,
+    backgroundEnabled: false,
+    radiusEnabled: false,
+    themeEnabled: false,
+    antiAliasingEnabled: false
+  }
+}
+
+function emptyVideo() {
+  return {
+    url: '',
+    width: '',
+    height: '',
+    widthUnit: 'px',
+    heightUnit: 'px',
+    widthEnabled: false,
+    heightEnabled: false
+  }
+}
+
+function toLf(value) {
+  return value.replace(/\r\n?/g, '\n')
+}
 
 export default {
   components: {
@@ -255,7 +283,8 @@ export default {
     InputField,
     SelectMenu,
     CheckBox,
-    GeneralButton
+    GeneralButton,
+    StatusInfo
   },
   pluginInfo: {
     name: 'thetree-monaco',
@@ -264,158 +293,31 @@ export default {
   },
   data() {
     return {
-      icons: {
-        align: faAlignCenter,
-        bold: faBold,
-        caretDown: faCaretDown,
-        code: faCode,
-        copy: faCopy,
-        load: faFileArrowDown,
-        save: faFloppyDisk,
-        hashtag: faHashtag,
-        heading: faHeading,
-        compare: faTableColumns,
-        contract: faCompress,
-        expand: faExpand,
-        fontSize: faTextHeight,
-        image: faImage,
-        italic: faItalic,
-        link: faLink,
-        list: faList,
-        listNumbers: faListOl,
-        search: faMagnifyingGlass,
-        table: faTable,
-        undo: faUndo,
-        redo: faRedo,
-        fold: faAnglesDown,
-        macro: faPuzzlePiece,
-        note: faNoteSticky,
-        palette: faPalette,
-        quote: faQuoteLeft,
-        strike: faStrikethrough,
-        subscript: faSubscript,
-        superscript: faSuperscript,
-        tools: faToolbox,
-        underline: faUnderline,
-        video: faVideo,
-        close: faXmark
-      },
-      editor: null,
-      monaco: null,
-      autoSaveTimer: null,
-      completionProvider: null,
-      quickaccess: null,
-      originalContent: '',
+      icons: markRaw(icons),
+      fontSizes: markRaw(fontSizes),
+      alignments: markRaw(alignments),
+      macroTypes: markRaw(macroTypes),
+      languages: markRaw(languages),
+      language: '',
+      interfaceLanguage: this.detectLanguage(),
+      ready: false,
+      failed: false,
+      formVersion: 0,
       isExpanded: false,
       compareMode: false,
-      diffEditor: null,
-      fontSize: '1',
-      fontSizes: [
-        { value: '-5', key: 'smaller5' },
-        { value: '-4', key: 'smaller4' },
-        { value: '-3', key: 'smaller3' },
-        { value: '-2', key: 'smaller2' },
-        { value: '-1', key: 'smaller1' },
-        { value: '1', key: 'larger1' },
-        { value: '2', key: 'larger2' },
-        { value: '3', key: 'larger3' },
-        { value: '4', key: 'larger4' },
-        { value: '5', key: 'larger5' }
-      ],
       color: '#000000',
       darkColor: '#ffffff',
       darkColorEnabled: false,
-      table: { rows: 2, columns: 2 },
-      alignments: [
-        { value: 'left', key: 'alignLeft' },
-        { value: 'center', key: 'alignCenter' },
-        { value: 'right', key: 'alignRight' },
-        { value: 'justify', key: 'alignJustify' }
-      ],
-      link: {
-        target: '',
-        content: '',
-        targetEnabled: false,
-        contentEnabled: false
-      },
-      image: {
-        name: '',
-        width: '',
-        height: '',
-        widthUnit: 'px',
-        heightUnit: 'px',
-        align: '',
-        fit: '',
-        background: '#ffffff',
-        radius: '',
-        theme: '',
-        widthEnabled: false,
-        heightEnabled: false,
-        alignEnabled: false,
-        fitEnabled: false,
-        backgroundEnabled: false,
-        radiusEnabled: false,
-        themeEnabled: false,
-        antiAliasing: false,
-        antiAliasingEnabled: false
-      },
-      imageExtensions: ['.jpg', '.jpeg', '.png', '.gif', '.webp'],
+      table: { rows: '2', columns: '2' },
+      link: emptyLink(),
+      image: emptyImage(),
       imageNameError: false,
-      video: {
-        url: '',
-        width: '',
-        height: '',
-        widthUnit: 'px',
-        heightUnit: 'px',
-        widthEnabled: false,
-        heightEnabled: false
-      },
-      language: '',
-      macro: {
-        type: 'include',
-        value: ''
-      },
-      macroTypes: [
-        { value: 'include', key: 'include' },
-        { value: 'age', key: 'age' },
-        { value: 'date', key: 'date' },
-        { value: 'dday', key: 'dday' },
-        { value: '목차', key: 'tableOfContents' },
-        { value: '각주', key: 'footnoteMacro' },
-        { value: 'br', key: 'br' },
-        { value: 'clearfix', key: 'clearfix' }
-      ],
-      languages: [
-        { value: 'basic', label: 'BASIC' },
-        { value: 'cpp', label: 'C++' },
-        { value: 'csharp', label: 'C#' },
-        { value: 'css', label: 'CSS' },
-        { value: 'diff', label: 'Diff' },
-        { value: 'erlang', label: 'Erlang' },
-        { value: 'go', label: 'Go' },
-        { value: 'html', label: 'HTML' },
-        { value: 'java', label: 'Java' },
-        { value: 'javascript', label: 'JavaScript' },
-        { value: 'json', label: 'JSON' },
-        { value: 'kotlin', label: 'Kotlin' },
-        { value: 'lisp', label: 'Lisp' },
-        { value: 'lua', label: 'Lua' },
-        { value: 'markdown', label: 'Markdown' },
-        { value: 'objective-c', label: 'Objective-C' },
-        { value: 'patch', label: 'Patch' },
-        { value: 'perl', label: 'Perl' },
-        { value: 'php', label: 'PHP' },
-        { value: 'python', label: 'Python' },
-        { value: 'ruby', label: 'Ruby' },
-        { value: 'sql', label: 'SQL' },
-        { value: 'typescript', label: 'TypeScript' },
-        { value: 'xml', label: 'XML' }
-      ],
-      characterCount: 0,
-      characterCountNoSpaces: 0,
-      lineCount: 1,
-      draftHistory: [],
-      cursorPosition: {
+      video: emptyVideo(),
+      macro: { type: 'include', value: '' },
+      status: {
+        characters: 0,
+        charactersNoSpaces: 0,
+        lines: 1,
         line: 1,
         column: 1
       }
@@ -424,168 +326,210 @@ export default {
   computed: {
     theme() {
       return this.$store.state.currentTheme === 'dark' ? 'vs-dark' : 'vs'
+    },
+    menuClass() {
+      return ['context-menu', 'max-size', 'editor-context-menu', { 'theseed-dark-mode-context-menu': this.theme === 'vs-dark' }]
     }
   },
   watch: {
-    theme(newValue) {
-      this.monaco.editor.setTheme(newValue)
+    theme(value) {
+      this.monaco?.editor.setTheme(value)
+    },
+    isExpanded(value) {
+      this.lockScroll(value)
+      this.expandedKey?.set(value)
+      nextTick(() => this.relayout())
     }
+  },
+  created() {
+    this.editor = null
+    this.model = null
+    this.monaco = null
+    this.quickaccess = null
+    this.diffEditor = null
+    this.originalModel = null
+    this.source = this.$store.state.viewData.content ?? ''
+    this.sourceVersion = null
+    this.originalContent = this.source
+    this.disposed = false
   },
   async mounted() {
     window.addEventListener('keydown', this.handleKeydown)
-    this.autoSaveTimer = window.setInterval(() => this.autoSaveDraft(), 30000)
-    const monaco = await import('monaco-editor')
+    this.$refs.div.addEventListener('paste', this.handlePaste, true)
+    this.$i18next?.on?.('languageChanged', this.updateLanguage)
+    this.updateLanguage()
+    this.autoSaveTimer = window.setInterval(this.autoSaveDraft, autoSaveInterval)
 
-    namumarkRegister(monaco)
-    this.completionProvider = monaco.languages.registerCompletionItemProvider('namumark', {
-      triggerCharacters: ['[', ':'],
-      provideCompletionItems: (model, position) => {
-        const line = model.getLineContent(position.lineNumber).slice(0, position.column - 1)
-        if(!line.includes('[[')) return { suggestions: [] }
-        const range = new monaco.Range(position.lineNumber, position.column, position.lineNumber, position.column)
-        return { suggestions: [
-          { label: '문서 링크', kind: monaco.languages.CompletionItemKind.Reference, insertText: '문서명]]', range, detail: '[[문서명]]' },
-          { label: '파일 링크', kind: monaco.languages.CompletionItemKind.File, insertText: ':파일:파일명]]', range, detail: '[[:파일:파일명]]' }
-        ] }
-      }
-    })
-
-    self.MonacoEnvironment = {
-      getWorker(_, label) {
-        return new editorWorker()
-      }
+    let monaco
+    try {
+      monaco = await loadMonaco()
+    } catch(error) {
+      console.error(error)
+      this.failed = true
+      return
     }
-
-    this.monaco = markRaw(monaco)
-    this.originalContent = this.$store.state.viewData.content
-    this.editor = markRaw(monaco.editor.create(this.$refs.div, {
-      language: 'namumark',
-      automaticLayout: true,
-      wordWrap: true,
-      renderWhitespace: 'all',
-      fontFamily: 'D2Coding, Consolas, "나눔고딕코딩", "Courier New", monospace',
-      value: this.$store.state.viewData.content,
-      minimap: {
-        enabled: false
-      },
-      theme: this.theme
-    }))
-
-    this.quickaccess = new QuickAccess(this.editor, this.monaco)
-    this.editor.onDidChangeModelContent(() => this.updateStatus())
-    this.editor.onDidChangeModelContent(() => this.validateSyntax())
-    this.editor.onDidChangeCursorPosition(() => this.updateStatus())
-    this.updateStatus()
-    this.validateSyntax()
+    if(this.disposed) return
+    this.createEditor(monaco)
   },
   beforeUnmount() {
+    this.disposed = true
     window.removeEventListener('keydown', this.handleKeydown)
+    this.$refs.div.removeEventListener('paste', this.handlePaste, true)
+    this.$i18next?.off?.('languageChanged', this.updateLanguage)
     window.clearInterval(this.autoSaveTimer)
-    this.completionProvider?.dispose()
+    window.clearTimeout(this.countTimer)
+    window.clearTimeout(this.validateTimer)
+    if(this.isExpanded) this.lockScroll(false)
+    this.source = this.getValue()
+    this.closeCompare()
+    this.editor?.dispose()
+    this.model?.dispose()
+    this.editor = null
+    this.model = null
   },
   methods: {
-    currentLanguage() {
-      if(this.$i18next && this.$i18next.language)
-        return String(this.$i18next.language).split('-')[0]
-      if(typeof document !== 'undefined') {
-        const match = document.cookie.match(/(?:^|; )thetree\.lang=([^;]*)/)
-        if(match && match[1]) return decodeURIComponent(match[1]).split('-')[0]
-      }
-      const rawLang = this.$store.state.config?.lang || 'ko'
-      return String(rawLang).split('-')[0]
+    createEditor(monaco) {
+      this.monaco = monaco
+      setEditorContext({
+        text: this.editorText,
+        document: () => this.getDocumentInfo().title
+      })
+      this.model = monaco.editor.createModel(toLf(this.source), 'namumark')
+      this.model.setEOL(monaco.editor.EndOfLineSequence.LF)
+      this.sourceVersion = this.model.getAlternativeVersionId()
+      this.editor = monaco.editor.create(this.$refs.div, {
+        model: this.model,
+        automaticLayout: true,
+        wordWrap: 'on',
+        renderWhitespace: 'all',
+        fontFamily: 'D2Coding, Consolas, "나눔고딕코딩", "Courier New", monospace',
+        minimap: { enabled: false },
+        theme: this.theme
+      })
+      this.quickaccess = new QuickAccess(this.editor, monaco)
+      this.expandedKey = this.editor.createContextKey('namumarkExpanded', this.isExpanded)
+      this.editor.addAction({
+        id: 'namumark.collapse',
+        label: this.editorText('collapse'),
+        keybindings: [monaco.KeyCode.Escape],
+        precondition: 'namumarkExpanded',
+        keybindingContext: 'namumarkExpanded && !suggestWidgetVisible && !findWidgetVisible && !inSnippetMode && !editorHasMultipleSelections && !editorHasSelection',
+        run: () => {
+          this.isExpanded = false
+        }
+      })
+      this.editor.onDidChangeModelContent(() => {
+        this.status.lines = this.model.getLineCount()
+        this.scheduleCount()
+        this.scheduleValidation()
+      })
+      this.editor.onDidChangeCursorPosition(({ position }) => {
+        this.status.line = position.lineNumber
+        this.status.column = position.column
+      })
+      this.status.lines = this.model.getLineCount()
+      this.updateCount()
+      this.validateSyntax()
+      this.ready = true
     },
-    currentLocale() {
-      return this.currentLanguage() === 'en' ? 'en-US' : 'ko-KR'
+    relayout() {
+      this.editor?.layout()
+      this.diffEditor?.layout()
     },
-    editorText(key, values = {}) {
-      const locale = this.currentLanguage() === 'en' ? enLocale : koLocale
-      let text = locale[key] || koLocale[key] || key
-      return text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? `{${name}}`)
+    lockScroll(value) {
+      document.documentElement.style.overflow = value ? 'hidden' : ''
     },
     handleKeydown(event) {
-      if(event.ctrlKey && event.key.toLowerCase() === 's') {
+      if(event.defaultPrevented || event.isComposing) return
+      const inside = this.$el.contains(event.target) || (this.isExpanded && event.target === document.body)
+      if(!inside) return
+      const key = event.key.toLowerCase()
+      const command = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+      if(command && key === 's') {
         event.preventDefault()
         this.saveDraft()
-      } else if(event.ctrlKey && event.key.toLowerCase() === 'o') {
+      } else if(command && key === 'o') {
         event.preventDefault()
         this.loadDraft()
-      } else if(event.ctrlKey && event.key.toLowerCase() === 'f') {
-        event.preventDefault()
-        this.editor?.trigger('keyboard', 'actions.find')
-      } else if(event.ctrlKey && event.key.toLowerCase() === 'z') {
-        event.preventDefault()
-        if(event.shiftKey) {
-          this.editor?.trigger('keyboard', 'redo')
-        } else {
-          this.editor?.trigger('keyboard', 'undo')
-        }
-      } else if(event.ctrlKey && event.key.toLowerCase() === 'y') {
-        event.preventDefault()
-        this.editor?.trigger('keyboard', 'redo')
-      } else if(event.key === 'F11') {
+      } else if(key === 'f11') {
         event.preventDefault()
         this.toggleExpanded()
-      } else if(event.key === 'Escape' && this.isExpanded) {
+      } else if(key === 'escape' && this.isExpanded) {
+        event.preventDefault()
         this.isExpanded = false
-        this.editor?.layout()
-        this.diffEditor?.layout()
       }
     },
+    handlePaste(event) {
+      const data = event.clipboardData
+      if(!data || !this.editor?.hasTextFocus() || data.types.includes('vscode-editor-data')) return
+      const html = data.getData('text/html')
+      if(!html) return
+      const { text, formatted } = convertHtml(html, { origin: window.location.origin })
+      if(!formatted || !text.trim()) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      this.edit('paste', this.editor.getSelections().map(range => ({ range, text })))
+      this.editor.revealPosition(this.editor.getPosition())
+    },
+    detectLanguage() {
+      const language = this.$i18next?.language
+        || (typeof document !== 'undefined' && document.cookie.match(/(?:^|; )thetree\.lang=([^;]*)/)?.[1])
+        || this.$store.state.config?.lang
+        || 'ko'
+      return String(language).split('-')[0]
+    },
+    updateLanguage() {
+      this.interfaceLanguage = this.detectLanguage()
+    },
+    currentLocale() {
+      return this.interfaceLanguage === 'en' ? 'en-US' : 'ko-KR'
+    },
+    editorText(key, values = {}) {
+      const locale = this.interfaceLanguage === 'en' ? enLocale : koLocale
+      const text = locale[key] || koLocale[key] || key
+      return text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? `{${name}}`)
+    },
     getValue() {
-      return this.editor.getValue()
+      if(!this.model || this.model.getAlternativeVersionId() === this.sourceVersion) return this.source
+      return this.model.getValue()
     },
     setValue(value) {
-      this.editor.setValue(value)
-      this.updateStatus()
+      const source = String(value ?? '')
+      if(!this.model) {
+        this.source = source
+        return
+      }
+      const text = toLf(source)
+      if(this.model.getValue() !== text) {
+        this.editor.pushUndoStop()
+        this.model.pushEditOperations(this.editor.getSelections(), [{ range: this.model.getFullModelRange(), text }], () => null)
+        this.editor.pushUndoStop()
+        this.editor.setPosition({ lineNumber: 1, column: 1 })
+      }
+      this.source = source
+      this.sourceVersion = this.model.getAlternativeVersionId()
+    },
+    edit(name, operations, getSelections) {
+      const { Selection } = this.monaco
+      this.editor.focus()
+      this.editor.pushUndoStop()
+      this.editor.executeEdits(name, operations, getSelections || (inverse => inverse.map(({ range }) => new Selection(range.endLineNumber, range.endColumn, range.endLineNumber, range.endColumn))))
+      this.editor.pushUndoStop()
+    },
+    runCommand(name) {
+      if(!this.editor) return
+      this.editor.focus()
+      this.editor.trigger('toolbar', name)
     },
     onButtonClick(name) {
       this.applyFormat(name)
     },
-    applyFormat(name) {
-      const value = arguments[1]
-      const descriptor = {
-        bold: { bracket: `'''` },
-        italic: { bracket: `''` },
-        strike: { bracket: `~~` },
-        underline: { bracket: `__` },
-        subscript: { bracket: `,,` },
-        superscript: { bracket: `^^` },
-        code: { bracket: `{{{` },
-        link: {
-          bracket: {
-            open: `[[`,
-            close: `]]`
-          }
-        },
-        file: {
-          bracket: {
-            open: `[[파일:`,
-            close: `]]`
-          }
-        },
-        footnote: {
-          bracket: {
-            open: `[* `,
-            close: `]`
-          }
-        },
-        include: {
-          bracket: {
-            open: `[include(`,
-            close: `)]`
-          }
-        },
-        video: {
-          bracket: {
-            open: `[youtube(`,
-            close: `)]`
-          }
-        }
-      }[name] || { bracket: { open: '', close: '' } }
-      if(name === 'size') descriptor.bracket = { open: `{{{${String(value).startsWith('-') ? '' : '+'}${value} `, close: '}}}' }
-      if(name === 'color') descriptor.bracket = { open: `{{{#${value.color.replace('#', '')}${value.darkColor ? `,#${value.darkColor.replace('#', '')}` : ''} `, close: '}}}' }
-      this.quickaccess.apply(descriptor)
-      this.updateStatus()
+    applyFormat(name, value) {
+      if(!this.editor) return
+      let bracket = formats[name]
+      if(name === 'size') bracket = { open: `{{{${value.startsWith('-') ? '' : '+'}${value} `, close: '}}}' }
+      if(name === 'color') bracket = { open: `{{{#${[value.color, value.darkColor].filter(Boolean).map(item => item.trim().replace('#', '')).join(',#')} `, close: '}}}' }
+      if(bracket) this.quickaccess.apply({ bracket })
     },
     applyFontSize(value) {
       this.applyFormat('size', value)
@@ -596,166 +540,183 @@ export default {
       hideAllPoppers()
     },
     insertWikiBlock(type, value = '') {
-      const selected = this.getSelectedText()
-      const content = selected || ''
+      if(!this.editor) return
+      const content = this.getSelectedText()
       const opening = type === 'folding'
-        ? '{{{#!folding [ 펼치기 · 접기 ]\n'
+        ? `{{{#!folding [ ${this.editorText('foldingTitle')} ]\n`
         : `{{{#!wiki style="text-align: ${value}"\n`
-      const text = `${opening}${content}\n}}}`
-      this.replaceSelection(text, opening.length + content.length + (content ? 1 : 0))
+      this.replaceSelection(`${opening}${content}\n}}}`, opening.length + content.length)
       hideAllPoppers()
     },
     insertHorizontalRule() {
-      this.replaceSelection('----\n')
+      this.insertLines('----', true)
       hideAllPoppers()
     },
     insertTable() {
       const rows = Math.max(1, Math.min(20, Number(this.table.rows) || 2))
       const columns = Math.max(1, Math.min(12, Number(this.table.columns) || 2))
-      this.replaceSelection(Array.from({ length: rows }, () => `|| ${Array.from({ length: columns }, () => ' ').join(' || ')} ||`).join('\n'))
+      this.insertLines(tableMarkup(rows, columns))
       hideAllPoppers()
     },
     addTableRow() {
-      this.replaceSelection(`|| ${Array.from({ length: Math.max(1, Number(this.table.columns) || 2) }, () => ' ').join(' || ')} ||\n`, true)
+      if(!this.editor) return
+      const line = this.editor.getPosition().lineNumber
+      const rows = findTable(this.model, line)
+      if(!rows) {
+        this.insertLines(tableMarkup(1, Math.max(1, Math.min(12, Number(this.table.columns) || 2))))
+        return
+      }
+      const row = rows.find(item => line >= item.start && line <= item.end)
+      const columns = Math.max(...rows.map(item => countColumns(this.rowText(item))))
+      const column = this.model.getLineMaxColumn(row.end)
+      const { Range, Selection } = this.monaco
+      this.edit('table', [{
+        range: new Range(row.end, column, row.end, column),
+        text: `\n${tableMarkup(1, columns)}`
+      }], () => [new Selection(row.end + 1, 4, row.end + 1, 4)])
     },
     addTableColumn() {
-      const selection = this.editor.getSelection()
-      const model = this.editor.getModel()
-      const text = model.getValueInRange(selection)
-      const updated = text.split('\n').map(line => line.trimEnd().endsWith('||') ? `${line.trimEnd().slice(0, -2)} ||  ||` : `${line} ||`)
-      this.editor.executeEdits('table', [{ range: selection, text: updated.join('\n') }])
+      if(!this.editor) return
+      const rows = findTable(this.model, this.editor.getPosition().lineNumber)
+      if(!rows) {
+        this.showToast(this.editorText('tableRequired'))
+        return
+      }
+      const selections = this.editor.getSelections()
+      this.edit('table', rows.map(row => {
+        const column = this.model.getLineMaxColumn(row.end)
+        return { range: new this.monaco.Range(row.end, column, row.end, column), text: '   ||' }
+      }), () => selections)
+    },
+    rowText(row) {
+      return this.model.getValueInRange(new this.monaco.Range(row.start, 1, row.end, this.model.getLineMaxColumn(row.end)))
     },
     getSelectedText() {
-      const selection = this.editor.getSelection()
-      return this.editor.getModel().getValueInRange(selection)
+      return this.model.getValueInRange(this.editor.getSelection())
     },
     replaceSelection(text, cursorOffset = null) {
-      const selection = this.editor.getSelection()
-      const start = selection.getStartPosition()
-      this.editor.executeEdits('toolbar', [{ range: selection, text }])
-      if(cursorOffset !== null) {
-        const position = this.editor.getModel().getPositionAt(this.editor.getModel().getOffsetAt(start) + cursorOffset)
-        this.editor.setPosition(position)
-      }
-      this.editor.focus()
+      this.replaceRange(this.editor.getSelection(), text, cursorOffset)
+    },
+    insertAfterSelection(text) {
+      const { endLineNumber, endColumn } = this.editor.getSelection()
+      this.replaceRange(new this.monaco.Range(endLineNumber, endColumn, endLineNumber, endColumn), text)
+    },
+    replaceRange(range, text, cursorOffset = null) {
+      const start = this.model.getOffsetAt({ lineNumber: range.startLineNumber, column: range.startColumn })
+      this.edit('toolbar', [{ range, text }], () => {
+        const { lineNumber, column } = this.model.getPositionAt(start + (cursorOffset ?? text.length))
+        return [new this.monaco.Selection(lineNumber, column, lineNumber, column)]
+      })
+      this.editor.revealPosition(this.editor.getPosition())
+    },
+    insertLines(text, nextLine = false) {
+      if(!this.editor) return
+      const { endLineNumber: line, endColumn: column } = this.editor.getSelection()
+      const content = this.model.getLineContent(line)
+      const before = content.slice(0, column - 1)
+      const after = content.slice(column - 1)
+      const lead = before.trim() ? '\n' : ''
+      const trail = after.trim() || nextLine ? '\n' : ''
+      const range = new this.monaco.Range(line, lead ? column : 1, line, column)
+      this.replaceRange(range, `${lead}${text}${trail}`, nextLine ? null : lead.length + text.length)
     },
     clearFormatting() {
-      const selection = this.editor.getSelection()
-      const text = this.getSelectedText()
-      const plain = text
-        .replace(/('{2,3}|~~|__|,,|\^\^|\{\{\{|\}\}\})/g, '')
-        .replace(/\[\[([^\vert{}\]]+)(?:\Vert{}([^\]]+))?\]\]/g, (match, p1, p2) => p2 || p1)
-        .replace(/\[\*\s*([^\]]+)\]/g, '$1')
-      this.editor.executeEdits('clear-formatting', [{ range: selection, text: plain }])
+      if(!this.editor) return
+      hideAllPoppers()
+      const selections = this.editor.getSelections()
+      if(selections.every(selection => selection.isEmpty())) {
+        this.showToast(this.editorText('selectionRequired'))
+        return
+      }
+      this.edit('clear-formatting', selections.map(range => ({
+        range,
+        text: clearMarkup(this.model.getValueInRange(range))
+      })), inverse => inverse.map(({ range }) => this.monaco.Selection.liftSelection(range)))
     },
     insertCodeBlock() {
-      const selection = this.editor.getSelection()
-      const model = this.editor.getModel()
-      const selected = model.getValueInRange(selection)
-      const text = `{{{#!syntax ${this.language}\n${selected}\n}}}`
-      this.editor.executeEdits('toolbar', [{ range: selection, text }])
-      this.editor.setPosition({ lineNumber: selection.startLineNumber + 1, column: 1 })
-      this.editor.focus()
+      if(!this.editor) return
+      const language = this.language.trim()
+      const opening = language ? `{{{#!syntax ${language}\n` : '{{{\n'
+      const content = this.getSelectedText()
+      this.replaceSelection(`${opening}${content}\n}}}`, opening.length + content.length)
       hideAllPoppers()
     },
     insertMacro() {
-      const value = this.macro.value ? `(${this.macro.value})` : '()'
-      const selection = this.editor.getSelection()
-      const selected = this.editor.getModel().getValueInRange(selection)
-      const text = `[${this.macro.type}${value}${selected ? ` ${selected}` : ''}]`
-      this.editor.executeEdits('toolbar', [{ range: selection, text }])
-      this.editor.focus()
+      if(!this.editor) return
+      const selected = this.getSelectedText()
+      const macro = macroMarkup(this.macro.type, this.macro.value.trim() || selected)
+      if(!macro) return
+      if(this.macro.value.trim()) this.insertAfterSelection(macro.text)
+      else this.replaceSelection(macro.text, macro.cursor)
+      this.macro.value = ''
       hideAllPoppers()
     },
     insertLink() {
-      const selection = this.editor.getSelection()
-      const selected = this.editor.getModel().getValueInRange(selection)
-      const target = this.link.targetEnabled ? this.link.target : this.link.target || selected
-      const content = this.link.contentEnabled ? this.link.content : this.link.content || selected
-      const text = `[[${target}${content ? `|${content}` : ''}]]`
-      this.editor.executeEdits('toolbar', [{ range: selection, text }])
-      this.editor.focus()
-      this.updateStatus()
-      hideAllPoppers()
+      if(!this.editor) return
+      const selected = this.getSelectedText()
+      const target = (this.link.targetEnabled && this.link.target.trim()) || selected
+      const content = (this.link.contentEnabled && this.link.content.trim()) || (target === selected ? '' : selected)
+      if(target) this.replaceSelection(`[[${target}${content && content !== target ? `|${content}` : ''}]]`)
+      else this.applyFormat('link')
+      this.link = emptyLink()
+      this.closeForm()
     },
     insertImage() {
-      if(!this.image.name.trim()) {
+      if(!this.editor) return
+      if(!this.image.name.trim().replace(/^파일:/, '')) {
         this.imageNameError = true
-        this.showToast(this.editorText('fileRequired') || '파일 문서명을 입력해 주세요.')
-        this.$refs.imageName?.$el?.querySelector('input')?.focus() || this.$refs.imageName?.focus()
+        this.showToast(this.editorText('fileRequired'))
+        this.$refs.imageName?.focus()
         return
       }
-      const attributes = [
-        this.image.widthEnabled && this.image.width && `width=${this.image.width}${this.image.widthUnit === '%' ? '%' : ''}`,
-        this.image.heightEnabled && this.image.height && `height=${this.image.height}${this.image.heightUnit === '%' ? '%' : ''}`,
-        this.image.alignEnabled && this.image.align && `align=${this.image.align}`,
-        this.image.fitEnabled && this.image.fit && `object-fit=${this.image.fit}`,
-        this.image.backgroundEnabled && this.image.background && `bg=${this.image.background.replace('#', '')}`,
-        this.image.radiusEnabled && this.image.radius && `radius=${this.image.radius}`,
-        this.image.themeEnabled && this.image.theme && `theme=${this.image.theme}`,
-        this.image.antiAliasingEnabled && 'rendering=pixelated'
-      ].filter(Boolean).join(',')
-      const bracket = {
-        open: `[[파일:${this.image.name}${attributes ? `|${attributes}` : ''}`,
-        close: ']]'
-      }
-      this.quickaccess.apply({ bracket })
-      this.updateStatus()
-      hideAllPoppers()
+      this.insertAfterSelection(imageMarkup(this.image))
+      this.image = emptyImage()
+      this.closeForm()
     },
     insertVideo() {
-      const service = this.video.url.includes('youtube') ? 'youtube' : this.video.url.includes('nicovideo') ? 'nicovideo' : this.video.url.includes('vimeo') ? 'vimeo' : 'youtube'
-      const selection = this.editor.getSelection()
-      const attributes = [
-        this.video.widthEnabled && this.video.width && `width=${this.video.width}${this.video.widthUnit === '%' ? '%' : ''}`,
-        this.video.heightEnabled && this.video.height && `height=${this.video.height}${this.video.heightUnit === '%' ? '%' : ''}`
-      ].filter(Boolean).join(',')
-      const text = `[${service}(${this.video.url}${attributes ? `,${attributes}` : ''})]`
-      this.editor.executeEdits('toolbar', [{ range: selection, text }])
-      this.editor.focus()
-      this.updateStatus()
+      if(!this.editor) return
+      const text = videoMarkup(this.video)
+      if(!text) {
+        this.showToast(this.editorText('invalidVideo'))
+        return
+      }
+      this.insertAfterSelection(text)
+      this.video = emptyVideo()
+      this.closeForm()
+    },
+    closeForm() {
+      this.formVersion++
       hideAllPoppers()
     },
-    getDraftKey() {
-      return `thetree-editor-draft:${window.location.pathname}`
+    getDrafts() {
+      const section = new URLSearchParams(window.location.search).get('section')
+      return new Drafts(`${window.location.pathname}${section ? `?section=${section}` : ''}`)
     },
     getDocumentInfo() {
       const pageData = this.$store.state.page?.data || {}
-      const docObj = pageData.document
-      const title = typeof docObj === 'string'
-        ? docObj
-        : docObj?.namespace
-          ? `${docObj.namespace}:${docObj.title}`
-          : docObj?.title || this.$store.state.page?.title || this.$route?.params?.page || ''
-      const rev = this.$route?.query?.rev || pageData.rev || pageData.revs?.[0]?.rev || ''
+      const document = this.$store.state.viewData?.document || pageData.document
+      const title = typeof document === 'string'
+        ? document
+        : document?.title
+          ? document.namespace && document.namespace !== '문서' ? `${document.namespace}:${document.title}` : document.title
+          : this.$store.state.page?.title || this.$route?.params?.page || ''
+      const rev = this.$route?.query?.rev || pageData.rev || ''
       return { title, rev }
-    },
-    async getActualDocumentTitle(title, rev) {
-      if(!title || !rev) return title
-      const params = new URLSearchParams({ document: title, rev: String(rev) })
-      try {
-        const response = await fetch(`/plugins/doc/title?${params}`)
-        if(!response.ok) return title
-        const data = await response.json()
-        return data.title || title
-      } catch {
-        return title
-      }
     },
     async copyText(value) {
       try {
-        if(navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(value)
-          return
-        }
-      } catch {
-      }
+        await navigator.clipboard.writeText(value)
+        return
+      } catch {}
       const textarea = document.createElement('textarea')
       textarea.value = value
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
       document.body.appendChild(textarea)
       textarea.select()
-      document.execCommand('copy')
+      const copied = document.execCommand('copy')
       textarea.remove()
+      if(!copied) throw new Error('Copy failed')
     },
     showToast(message) {
       const dark = this.theme === 'vs-dark'
@@ -766,176 +727,182 @@ export default {
       })
     },
     saveDraft() {
-      const value = this.editor.getValue()
-      const history = this.getDraftHistory()
-      history.unshift({ time: Date.now(), value })
-      localStorage.setItem(this.getDraftKey(), value)
-      localStorage.setItem(`${this.getDraftKey()}:history`, JSON.stringify(history.slice(0, 10)))
-      this.showToast(this.editorText('draftSaved'))
+      const saved = this.getDrafts().save(this.getValue())
+      this.showToast(this.editorText(saved ? 'draftSaved' : 'draftFailed'))
       hideAllPoppers()
     },
     autoSaveDraft() {
-      if(!this.editor || !this.editor.getValue()) return
-      localStorage.setItem(`${this.getDraftKey()}:autosave`, this.editor.getValue())
+      if(!this.model) return
+      const version = this.model.getAlternativeVersionId()
+      if(version === (this.autoSavedVersion ?? this.sourceVersion)) return
+      const value = this.getValue()
+      if(!value || value === this.originalContent) return
+      if(this.getDrafts().saveAuto(value)) this.autoSavedVersion = version
     },
-    getDraftHistory() {
-      try {
-        return JSON.parse(localStorage.getItem(`${this.getDraftKey()}:history`) || '[]')
-      } catch {
-        return []
-      }
+    loadDraft() {
+      const draft = this.getDrafts().latest
+      if(draft !== null) this.restoreDraft(draft)
+      else this.showToast(this.editorText('noDraft'))
+      hideAllPoppers()
+    },
+    restoreDraft(value) {
+      this.setValue(value)
+      this.showToast(this.editorText('draftLoaded'))
     },
     showDraftList() {
-      const history = this.getDraftHistory()
-      if(!history.length) {
+      hideAllPoppers()
+      const drafts = this.getDrafts()
+      const { autosave, history } = drafts
+      if(!history.length && !autosave) {
         this.showToast(this.editorText('noDraft'))
         return
       }
-      const promptMsg = this.currentLanguage() === 'en' 
-        ? 'Enter the draft number to load.\n(To delete, enter -number. e.g., -1)'
-        : '불러올 임시 저장의 번호를 입력하세요.\n(삭제하려면 -번호를 입력하세요. 예: -1)'
-      const selected = window.prompt(promptMsg + '\n\n' + history.map((item, index) => `${index + 1}. ${new Date(item.time).toLocaleString(this.currentLocale())}`).join('\n'))
-      
-      if (!selected) {
-        hideAllPoppers()
-        return
-      }
-      
-      const num = Number(selected)
-      if (num < 0) {
-        const index = Math.abs(num) - 1
-        if (Number.isInteger(index) && history[index]) {
-          history.splice(index, 1)
-          localStorage.setItem(`${this.getDraftKey()}:history`, JSON.stringify(history))
-          this.showToast(this.currentLanguage() === 'en' ? 'Draft deleted.' : '임시 저장이 삭제되었습니다.')
-        }
-      } else {
-        const index = num - 1
-        if (Number.isInteger(index) && history[index]) this.setValue(history[index].value)
-      }
-      hideAllPoppers()
-    },
-    loadDraft() {
-      const draft = localStorage.getItem(this.getDraftKey())
-      if(draft !== null) {
-        this.setValue(draft)
-        this.showToast(this.editorText('draftLoaded'))
-      } else this.showToast(this.editorText('noDraft'))
-      hideAllPoppers()
+      const formatTime = time => time ? new Date(time).toLocaleString(this.currentLocale()) : ''
+      const lines = history.map((item, index) => `${index + 1}. ${formatTime(item.time)}`)
+      if(autosave) lines.unshift(`0. ${this.editorText('autoSaved')} ${formatTime(autosave.time)}`.trim())
+      const answer = window.prompt(`${this.editorText('draftPrompt')}\n\n${lines.join('\n')}`)?.trim()
+      if(!/^-?\d+$/.test(answer || '')) return
+      const number = Number(answer)
+      if(answer === '0' && autosave) this.restoreDraft(autosave.value)
+      else if(number > 0 && history[number - 1]) this.restoreDraft(history[number - 1].value)
+      else if(number < 0 && drafts.remove(-number - 1)) this.showToast(this.editorText('draftDeleted'))
     },
     async copyDocumentTitle() {
       const { title, rev } = this.getDocumentInfo()
+      hideAllPoppers()
       if(!title) return
       try {
-        const actualTitle = await this.getActualDocumentTitle(title, rev)
-        await this.copyText(actualTitle)
-        this.showToast(this.editorText(rev ? 'copiedDocumentTitleWithRev' : 'copiedDocumentTitle', { title: actualTitle, rev }))
+        await this.copyText(title)
+        this.showToast(this.editorText(rev ? 'copiedDocumentTitleWithRev' : 'copiedDocumentTitle', { title, rev }))
       } catch {
         this.showToast(this.editorText('copyFailed'))
       }
-      hideAllPoppers()
     },
     async copyRaw() {
+      const { title, rev } = this.getDocumentInfo()
+      hideAllPoppers()
       try {
-        await this.copyText(this.editor.getValue())
-        const { title, rev } = this.getDocumentInfo()
+        await this.copyText(this.getValue())
         this.showToast(this.editorText(rev ? 'copiedRawContentWithRev' : 'copiedRawContent', { title, rev }))
       } catch {
         this.showToast(this.editorText('copyFailed'))
       }
-      hideAllPoppers()
+    },
+    selectedLines(selection) {
+      const last = selection.endLineNumber > selection.startLineNumber && selection.endColumn === 1
+        ? selection.endLineNumber - 1
+        : selection.endLineNumber
+      return Array.from({ length: last - selection.startLineNumber + 1 }, (_, index) => selection.startLineNumber + index)
     },
     applyLinePrefix(prefix) {
-      const model = this.editor.getModel()
-      const lines = new Set()
-      for(const selection of this.editor.getSelections()) {
-        for(let line = selection.startLineNumber; line <= selection.endLineNumber; line++) lines.add(line)
-      }
-      const edits = [...lines].sort((left, right) => left - right).map(line => ({
-        range: new this.monaco.Range(line, 1, line, model.getLineMaxColumn(line)),
-        text: prefix + model.getLineContent(line)
-      }))
-      this.editor.executeEdits('toolbar', edits)
+      if(!this.editor) return
+      const { Range } = this.monaco
+      const lines = [...new Set(this.editor.getSelections().flatMap(this.selectedLines))]
+      const toggles = prefix !== '> ' && lines.every(line => this.model.getLineContent(line).startsWith(prefix))
       this.editor.focus()
+      this.editor.pushUndoStop()
+      this.editor.executeEdits('toolbar', lines.map(line => toggles
+        ? { range: new Range(line, 1, line, prefix.length + 1), text: '' }
+        : { range: new Range(line, 1, line, 1), text: prefix, forceMoveMarkers: true }))
+      this.editor.pushUndoStop()
     },
     applyHeading(level) {
-      const model = this.editor.getModel()
-      const selections = this.editor.getSelections()
-      const edits = selections.map(selection => {
-        const startLine = selection.startLineNumber
-        const endLine = selection.endLineNumber
-        const range = new this.monaco.Range(startLine, 1, endLine, model.getLineMaxColumn(endLine))
-        const lines = []
-        for(let line = startLine; line <= endLine; line++) {
-          let content = model.getLineContent(line).replace(/^=+\s*|\s*=+$/g, '').trim()
-          if (/^[1-6]단계$/.test(content) || /^Level [1-6]$/.test(content)) {
-            content = ''
-          }
-          const defaultText = this.editorText('headingLevel', { level })
-          lines.push(`${'='.repeat(level)} ${content || defaultText} ${'='.repeat(level)}`)
-        }
-        return { range, text: lines.join('\n') }
-      })
-      this.editor.executeEdits('toolbar', edits)
-      this.editor.focus()
+      if(!this.editor) return
+      const { Range, Selection } = this.monaco
+      const marks = '='.repeat(level)
+      const sample = this.editorText('headingLevel', { level })
+      const lines = [...new Set(this.editor.getSelections().flatMap(this.selectedLines))]
+      const operations = []
+      for(const line of lines) {
+        const content = this.model.getLineContent(line).replace(/^=+#?\s*|\s*#?=+\s*$/g, '').trim()
+        if(!content && lines.length > 1) continue
+        const title = !content || /^(?:[1-6]단계|Level [1-6])$/.test(content) ? sample : content
+        operations.push({
+          range: new Range(line, 1, line, this.model.getLineMaxColumn(line)),
+          text: `${marks} ${title} ${marks}`
+        })
+      }
+      if(!operations.length) return
+      this.edit('toolbar', operations, inverse => inverse.map(({ range }) => new Selection(
+        range.startLineNumber,
+        level + 2,
+        range.endLineNumber,
+        range.endColumn - level - 1
+      )))
+      hideAllPoppers()
     },
     toggleExpanded() {
       this.isExpanded = !this.isExpanded
-      this.editor.layout()
-      this.diffEditor?.layout()
+    },
+    closeCompare() {
+      this.diffEditor?.dispose()
+      this.originalModel?.dispose()
+      this.diffEditor = null
+      this.originalModel = null
     },
     async toggleCompare() {
+      if(!this.editor) return
       this.compareMode = !this.compareMode
       if(!this.compareMode) {
-        this.diffEditor?.dispose()
-        this.diffEditor = null
+        this.closeCompare()
+        await nextTick()
+        this.editor?.layout()
         return
       }
-
       await nextTick()
-      const original = this.monaco.editor.createModel(this.originalContent, 'namumark')
-      const modified = this.monaco.editor.createModel(this.editor.getValue(), 'namumark')
-      this.diffEditor = markRaw(this.monaco.editor.createDiffEditor(this.$refs.compareDiv, {
+      if(this.disposed || !this.compareMode || this.diffEditor) return
+      this.originalModel = this.monaco.editor.createModel(toLf(this.originalContent), 'namumark')
+      this.diffEditor = this.monaco.editor.createDiffEditor(this.$refs.compareDiv, {
         automaticLayout: true,
         minimap: { enabled: false },
         readOnly: true,
         renderSideBySide: true,
         theme: this.theme
-      }))
-      this.diffEditor.setModel({ original, modified })
+      })
+      this.diffEditor.setModel({ original: this.originalModel, modified: this.model })
     },
-    updateStatus() {
-      if(!this.editor) return
-      const value = this.editor.getValue()
-      const position = this.editor.getPosition()
-      this.characterCount = value.length
-      this.characterCountNoSpaces = value.replace(/\s/g, '').length
-      this.lineCount = this.editor.getModel().getLineCount()
-      this.cursorPosition = {
-        line: position.lineNumber,
-        column: position.column
-      }
+    scheduleCount() {
+      window.clearTimeout(this.countTimer)
+      this.countTimer = window.setTimeout(this.updateCount, 120)
+    },
+    updateCount() {
+      if(!this.model) return
+      const value = this.model.getValue()
+      this.status.characters = value.length
+      this.status.charactersNoSpaces = value.length - (value.match(/\s+/g)?.reduce((sum, item) => sum + item.length, 0) || 0)
+    },
+    scheduleValidation() {
+      window.clearTimeout(this.validateTimer)
+      this.validateTimer = window.setTimeout(this.validateSyntax, 400)
     },
     validateSyntax() {
-      if(!this.editor || !this.monaco) return
-      const model = this.editor.getModel()
-      const text = model.getValue()
-      const markers = []
-      if((text.match(/\{\{\{/g) || []).length !== (text.match(/\}\}\}/g) || []).length) {
-        markers.push({
-          severity: this.monaco.MarkerSeverity.Warning,
-          message: this.editorText('syntaxUnbalanced'),
-          startLineNumber: 1,
-          startColumn: 1,
-          endLineNumber: model.getLineCount(),
-          endColumn: model.getLineMaxColumn(model.getLineCount())
-        })
+      if(!this.model) return
+      const opened = []
+      const unmatched = []
+      const lineCount = this.model.getLineCount()
+      for(let line = 1; line <= lineCount; line++) {
+        const content = this.model.getLineContent(line)
+        if(!opened.length && content.startsWith('##')) continue
+        for(const match of content.matchAll(/\\[^}]|\{\{\{|\}\}\}/g)) {
+          if(match[0][0] === '\\') continue
+          const item = { line, column: match.index + 1 }
+          if(match[0] === '{{{') opened.push(item)
+          else if(!opened.pop()) unmatched.push(item)
+        }
       }
-      this.monaco.editor.setModelMarkers(model, 'namumark', markers)
+      this.monaco.editor.setModelMarkers(this.model, 'namumark', [...unmatched, ...opened].slice(0, markerLimit).map(({ line, column }) => ({
+        severity: this.monaco.MarkerSeverity.Warning,
+        message: this.editorText('syntaxUnbalanced'),
+        startLineNumber: line,
+        startColumn: column,
+        endLineNumber: line,
+        endColumn: column + 3
+      })))
     }
   }
 }
 </script>
+
 <style scoped>
 section {
   background: var(--light-article-background-color, var(--article-background-color, #fff));
@@ -1002,14 +969,10 @@ section {
 }
 .editor-statusbar { border-top: 1px solid #dfe1e2; color: var(--light-text-color, var(--text-color, #212529)); justify-content: space-between; min-height: 1.8rem; font-size: .8rem; font-family: monospace; }
 .editor-statusbar .toolbar-divider { height: 15px; margin: 0 .55rem; }
-.statusbar-actions,
-.statusbar-info { align-items: center; display: flex; min-width: 0; }
+.statusbar-actions { align-items: center; display: flex; min-width: 0; }
 .statusbar-actions { flex: 0 0 auto; }
 .statusbar-actions .toolbar-button { min-height: 1.8rem; gap: .5rem; font-family: initial; }
 .statusbar-actions .toolbar-divider { margin: 0 .35rem; }
-.statusbar-info { justify-content: flex-end; overflow: hidden; }
-.statusbar-info > span { white-space: nowrap; }
-.muted { color: #6c757d; }
 .is-expanded {
   height: 100vh;
   left: 0;
@@ -1026,6 +989,15 @@ section {
   position: relative;
   visibility: visible;
   z-index: 100;
+}
+.editor-loading {
+  align-items: center;
+  color: #6c757d;
+  display: flex;
+  font-family: initial;
+  font-size: .9rem;
+  height: 100%;
+  justify-content: center;
 }
 .compare-surface {
   min-height: 20rem;
@@ -1289,7 +1261,6 @@ section {
 }
 .theseed-dark-mode .toolbar-divider { background: #5c5c5c; }
 .theseed-dark-mode .editor-statusbar { color: var(--dark-text-color, var(--text-color, #e0e0e0)); }
-.theseed-dark-mode .muted { color: #888; }
 @media (max-width: 640px) {
   .toolbar-label span:not(.toolbar-icon):not(.toolbar-caret) { display: none; }
   .format-toolbar { overflow-x: auto; }
@@ -1306,4 +1277,4 @@ section {
 :global(.editor-context-menu.theseed-dark-mode-context-menu .font-size-option:hover) {
   background: var(--dark-hover-background-color, #2d2e2f) !important;
 }
-</style>
+</style>

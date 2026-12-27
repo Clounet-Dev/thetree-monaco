@@ -16,57 +16,27 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 export function QuickAccess(TargetEditor, monaco) {
-    /* Private Properties */
-    let QuickAccess = this;
-    /* Private Methods */
-    let execute = function(describer) {
-        let TextModel = TargetEditor.getModel();
-        let selections = TargetEditor.getSelections();
-        let operations = [];
-        let selections_new = [];
-        TargetEditor.focus();
-
-        /* if type is not provided */
-        if(!describer.type) {
-            if(describer.bracket) describer.type = 'bracket';
-        }
-        switch(describer.type) {
-            case 'bracket':
-                /* if bracket is declared as shorthand */
-                if(typeof describer.bracket === 'string') {
-                    describer.bracket = {
-                        'open': describer.bracket,
-                        'close': describer.bracket
-                    };
-                }
-                for(let selection of selections) {
-                    selections_new.push(new monaco.Selection(selection.selectionStartLineNumber, selection.selectionStartColumn + describer.bracket.open.length, selection.endLineNumber, selection.endColumn + describer.bracket.open.length));
-                    operations.push({
-                        range: selection,
-                        text: describer.bracket.open + TextModel.getValueInRange(selection) + describer.bracket.close
-                    });
-                }
-                break;
-            default:
-                throw new Error(`Unknown describer type '${describer.type}'`);
-        }
-        TargetEditor.executeEdits('quickaccess', operations);
-        TargetEditor.setSelections(selections_new);
-    }
-    /* Public Methods */
-    QuickAccess.apply = function(event) {
-        event.preventDefault?.();
-        if(!arguments[0]) throw new TypeError(`Failed to execute 'namu.QuickAccess::apply': at least 1 argument required, but only 0 present.`);
-        if(arguments[0] instanceof Event) {
-            if(!(event instanceof Event) || !event.target) throw new Error('Invalid event fired');
-            let describer = JSON.parse(event.target.getAttribute('data-editor-job'));
-            if(!describer) throw new Error('Event fired but no describer');
-            execute(describer);
-        } else if(typeof arguments[0] === 'object') {
-            execute(arguments[0]);
-        }
-    };
-
-    /* Constructor */
     if(!TargetEditor) throw new Error('Invalid target element');
+
+    this.apply = function(describer) {
+        const { bracket } = describer || {};
+        if(!bracket) throw new TypeError('A bracket is required');
+        const open = typeof bracket === 'string' ? bracket : bracket.open;
+        const close = typeof bracket === 'string' ? bracket : bracket.close;
+        const model = TargetEditor.getModel();
+        const operations = TargetEditor.getSelections().map(selection => ({
+            range: selection,
+            text: open + model.getValueInRange(selection) + close
+        }));
+
+        TargetEditor.focus();
+        TargetEditor.pushUndoStop();
+        TargetEditor.executeEdits('quickaccess', operations, inverse => inverse.map(({ range }) => new monaco.Selection(
+            range.startLineNumber,
+            range.startColumn + open.length,
+            range.endLineNumber,
+            range.endColumn - close.length
+        )));
+        TargetEditor.pushUndoStop();
+    };
 }

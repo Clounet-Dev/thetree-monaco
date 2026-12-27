@@ -15,7 +15,37 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-export default function(monaco) {
+const VideoUrls = {
+    youtube: id => `https://www.youtube.com/watch?v=${id}`,
+    nicovideo: id => `https://www.nicovideo.jp/watch/${id}`,
+    navertv: id => `https://tv.naver.com/v/${id}`,
+    kakaotv: id => `https://tv.kakao.com/v/${id}`
+};
+
+function unescape(text) {
+    return text.replace(/\\(.)/g, '$1');
+}
+
+function wikiUrl(target, currentDocument) {
+    const anchorIndex = target.search(/(?<!\\)#/);
+    let name = unescape(anchorIndex < 0 ? target : target.slice(0, anchorIndex)).trim();
+    const anchor = anchorIndex < 0 ? '' : target.slice(anchorIndex + 1);
+    if(/^:(파일|분류):/.test(name)) name = name.slice(1);
+    if(name.startsWith('../')) {
+        const parent = currentDocument.split('/').slice(0, -1).join('/');
+        const child = name.slice(3);
+        name = [parent, child].filter(Boolean).join('/') || currentDocument;
+    }
+    else if(name.startsWith('/')) name = currentDocument + name;
+    else if(!name) name = currentDocument;
+    if(!name) return null;
+    return {
+        name,
+        url: `${window.location.origin}/w/${encodeURIComponent(name).replace(/%2F/g, '/')}${anchor ? `#${encodeURIComponent(anchor)}` : ''}`
+    };
+}
+
+export default function(monaco, context) {
     monaco.languages.register({
         id: 'namumark',
         aliases: [
@@ -54,108 +84,68 @@ export default function(monaco) {
             {open: '^^', close: '^^'},
             {open: ',,', close: ',,'},
         ],
-        wordPattern: /(-?\d.\d\w)|([^`~!@#%^&*()-=+\[{\]}\|;:'",.<>/?\s]+)/g,
+        wordPattern: /(-?\d*\.\d\w*)|([^`~!@#%^&*()\-=+[{\]}\\|;:'",.<>/?\s]+)/g,
     });
     monaco.languages.registerLinkProvider('namumark', {
-        provideLinks:function(TextModel, _) {
-            let ResolvedLinks = [];
-            let LineIndex, LineCount;
-
-            LineCount = TextModel.getLineCount();
-            for(LineIndex = 1;LineIndex <= LineCount;LineIndex++) {
-                let LineContent = TextModel.getLineContent(LineIndex);
-                let LineWikiRegExp = /(\[\[)((?:\\.|[^\]\|])+)|(\[(include|youtube|nicovideo|kakaotv)\()((?:\\.|[^,])+?)(?:,.*?)?\)\]/g;
-                let URIRegExp = /(\w+)\:\/\/(?:www\.)?([^\s\|\]\'\"]+)/g;
-                let LineWiki;
-                while(null != (LineWiki = LineWikiRegExp.exec(LineContent))) {
-                    let range, tooltip, url;
-                    let LineURI;
-                    let VideoURIFormatter = (ServiceId, VideoId) => {
-                        switch(ServiceId) {
-                            case 'youtube':
-                                return `https://www.youtube.com/watch?v=${VideoId}`;
-                                break;
-                            case 'kakaotv':
-                                return `https://tv.kakao.com/v/${VideoId}`;
-                                break;
-                            case 'nicovideo':
-                                return `https://www.nicovideo.jp/watch/${VideoId}`;
-                                break;
-                            default:
-                                console.warn(`VideoURIFormatter: Undefined ServiceId "${ServiceId}"`);
-                                return;
-                        }
-                    };
-
-                    switch(LineWiki[4]) {
-                        case 'youtube':
-                        case 'kakaotv':
-                        case 'nicovideo':
-                            LineWiki[0] = LineWiki[3] + LineWiki[5];
-                            range = new monaco.Range(
-                                LineIndex,
-                                LineWiki.index+1+LineWiki[3].length,
-                                LineIndex,
-                                LineWiki.index+1+LineWiki[0].length
-                            );
-                            tooltip = `${LineWiki[4]}:${LineWiki[5]}`;
-                            url = VideoURIFormatter(LineWiki[4], LineWiki[5]);
-                            break;
-                        case 'include':
-                            /* 재정렬 */
-                            LineWiki[0] = LineWiki[3] + LineWiki[5];
-                            LineWiki[1] = LineWiki[1] || LineWiki[3];
-                            LineWiki[2] = LineWiki[2] || LineWiki[5];
-                            LineWiki[3] = LineWiki[4] || null;
-                            LineWiki[4] = LineWiki[5] = null;
-                        default:
-                            if(LineURI = URIRegExp.exec(LineWiki[2])) {
-                                range = new monaco.Range(
-                                    LineIndex,
-                                    LineWiki.index+1+LineWiki[1].length,
-                                    LineIndex,
-                                    LineWiki.index+1+LineWiki[0].length
-                                );
-                                tooltip = LineURI[2];
-                                url = LineURI[0];
-                            }
-                            else {
-                                if(LineWiki[2].length>1 && LineWiki[2].match(/^:(파일|분류):/)) {
-                                    let WikiName = LineWiki[2].substr(1);
-                                    range = new monaco.Range(
-                                        LineIndex,
-                                        LineWiki.index+1+LineWiki[1].length+1,
-                                        LineIndex,
-                                        LineWiki.index+1+LineWiki[0].length
-                                    );
-                                    tooltip = WikiName;
-                                    url = window.location.protocol + '//' + window.location.host + '/w/' + encodeURIComponent(WikiName);
-                                }
-                                else {
-                                    let WikiName = LineWiki[2].replace(/\\(.)/, '$1');
-                                    range = new monaco.Range(
-                                        LineIndex,
-                                        LineWiki.index+1+LineWiki[1].length,
-                                        LineIndex,
-                                        LineWiki.index+1+LineWiki[0].length
-                                    );
-                                    tooltip = WikiName;
-                                    url = window.location.protocol + '//' + window.location.host + '/w/' + encodeURIComponent(WikiName);
-                                }
-                            }
+        provideLinks(model) {
+            const links = [];
+            const currentDocument = context.document();
+            const add = (line, column, target, url, tooltip) => links.push({
+                range: new monaco.Range(line, column, line, column + target.length),
+                url,
+                tooltip
+            });
+            for(let line = 1; line <= model.getLineCount(); line++) {
+                const content = model.getLineContent(line);
+                if(!content.includes('[') || content.startsWith('##')) continue;
+                for(const match of content.matchAll(/\[\[((?:[^\\|\]]|\\.)+)/g)) {
+                    const target = match[1];
+                    const column = match.index + 3;
+                    if(/^(?:https?|ftp):\/\//i.test(target)) {
+                        add(line, column, target, unescape(target), unescape(target));
+                        continue;
                     }
-
-                    ResolvedLinks.push({
-                        range: range,
-                        tooltip: tooltip,
-                        url: url
-                    });
+                    const wiki = wikiUrl(target, currentDocument);
+                    if(wiki) add(line, column, target, wiki.url, wiki.name);
+                }
+                for(const match of content.matchAll(/\[(include|youtube|nicovideo|navertv|kakaotv)\(((?:[^\\,]|\\.)+?)(?=,|\)\])/gi)) {
+                    const type = match[1].toLowerCase();
+                    const target = match[2];
+                    const column = match.index + match[1].length + 3;
+                    if(type !== 'include') {
+                        const id = encodeURIComponent(target.trim());
+                        add(line, column, target, VideoUrls[type](id), `${type}:${target}`);
+                        continue;
+                    }
+                    const wiki = wikiUrl(target, currentDocument);
+                    if(wiki) add(line, column, target, wiki.url, wiki.name);
                 }
             }
-            return {
-                links: ResolvedLinks,
-                dispose:()=>{ }
-            };
+            return { links };
+        }
+    });
+    monaco.languages.registerCompletionItemProvider('namumark', {
+        triggerCharacters: ['[', ':'],
+        provideCompletionItems(model, position) {
+            const content = model.getLineContent(position.lineNumber);
+            const opened = content.slice(0, position.column - 1).match(/\[\[([^[\]|]*)$/);
+            if(!opened) return { suggestions: [] };
+            const typed = opened[1];
+            const closing = content.slice(position.column - 1).match(/^\]{0,2}/)[0];
+            const range = new monaco.Range(position.lineNumber, position.column - typed.length, position.lineNumber, position.column + closing.length);
+            const item = (label, prefix, sample, kind) => ({
+                label: context.text(label),
+                detail: `[[${prefix}${context.text(sample)}]]`,
+                filterText: typed || context.text(label),
+                insertText: `${prefix}\${1:${context.text(sample)}}]]`,
+                insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                kind,
+                range
+            });
+            const suggestions = [];
+            if(!typed) suggestions.push(item('suggestDocument', '', 'documentName', monaco.languages.CompletionItemKind.Reference));
+            if(':파일:'.startsWith(typed)) suggestions.push(item('suggestFile', ':파일:', 'fileNameSample', monaco.languages.CompletionItemKind.File));
+            return { suggestions };
         }
     });
     monaco.languages.setMonarchTokensProvider('namumark', {
@@ -171,7 +161,7 @@ export default function(monaco) {
                 [/^(={1,6})(#?)(\s.+\s)(#?)(\1)(\s*)$/, 'keyword'],
 
                 /* 주석 */
-                [/##.*/, 'comment'],
+                [/^##.*/, 'comment'],
 
                 /* 인용문 */
                 [/^\s*>+/, 'comment'],
@@ -204,7 +194,7 @@ export default function(monaco) {
                     }
                 }],
                 [/(\{{3})(\+|\-)([0-9]+)/, ['keyword', 'delimiter', {token: 'attribute.value', next: '@codeWiki', bracket: '@open'}]],
-                [/(\{{3})(#)(aliceblue|antiquewhite|aqua|aquamarine|azure|beige|bisque|black|blanchedalmond|blue|blueviolet|brown|burlywood|cadetblue|chartreuse|chocolate|coral|cornflowerblue|cornsilk|crimson|cyan|darkblue|darkcyan|darkgoldenrod|darkgray|darkgreen|darkgrey|darkkhaki|darkmagenta|darkolivegreen|darkorange|darkorchid|darkred|darksalmon|darkseagreen|darkslateblue|darkslategray|darkslategrey|darkturquoise|darkviolet|deeppink|deepskyblue|dimgray|dimgrey|dodgerblue|firebrick|floralwhite|forestgreen|fuchsia|gainsboro|ghostwhite|gold|goldenrod|gray|green|greenyellow|grey|honeydew|hotpink|indianred|indigo|ivory|khaki|lavender|lavenderblush|lawngreen|lemonchiffon|lightblue|lightcoral|lightcyan|lightgoldenrodyellow|lightgray|lightgreen|lightgrey|lightpink|lightsalmon|lightseagreen|lightskyblue|lightslategray|lightslategrey|lightsteelblue|lightyellow|lime|limegreen|linen|magenta|maroon|mediumaquamarine|mediumblue|mediumorchid|mediumpurple|mediumseagreen|mediumslateblue|mediumspringgreen|mediumturquoise|mediumvioletred|midnightblue|mintcream|mistyrose|moccasin|navajowhite|navy|oldlace|olive|olivedrab|orange|orangered|orchid|palegoldenrod|palegreen|paleturquoise|palevioletred|papayawhip|peachpuff|peru|pink|plum|powderblue|purple|rebeccapurple|red|rosybrown|royalblue|saddlebrown|salmon|sandybrown|seagreen|seashell|sienna|silver|skyblue|slateblue|slategray|slategrey|snow|springgreen|steelblue|tan|teal|thistle|tomato|turquoise|violet|wheat|white|whitesmoke|yellow|yellowgreen|[0-9a-f]{3}|[0-9a-f]{6})(\s)/, ['keyword', 'attribute.value', {token: 'attribute.value', next: '@codeWiki.$3', bracket: '@open'}, 'white']],
+                [/(\{{3})(#)((?:aliceblue|antiquewhite|aqua|aquamarine|azure|beige|bisque|black|blanchedalmond|blue|blueviolet|brown|burlywood|cadetblue|chartreuse|chocolate|coral|cornflowerblue|cornsilk|crimson|cyan|darkblue|darkcyan|darkgoldenrod|darkgray|darkgreen|darkgrey|darkkhaki|darkmagenta|darkolivegreen|darkorange|darkorchid|darkred|darksalmon|darkseagreen|darkslateblue|darkslategray|darkslategrey|darkturquoise|darkviolet|deeppink|deepskyblue|dimgray|dimgrey|dodgerblue|firebrick|floralwhite|forestgreen|fuchsia|gainsboro|ghostwhite|gold|goldenrod|gray|green|greenyellow|grey|honeydew|hotpink|indianred|indigo|ivory|khaki|lavender|lavenderblush|lawngreen|lemonchiffon|lightblue|lightcoral|lightcyan|lightgoldenrodyellow|lightgray|lightgreen|lightgrey|lightpink|lightsalmon|lightseagreen|lightskyblue|lightslategray|lightslategrey|lightsteelblue|lightyellow|lime|limegreen|linen|magenta|maroon|mediumaquamarine|mediumblue|mediumorchid|mediumpurple|mediumseagreen|mediumslateblue|mediumspringgreen|mediumturquoise|mediumvioletred|midnightblue|mintcream|mistyrose|moccasin|navajowhite|navy|oldlace|olive|olivedrab|orange|orangered|orchid|palegoldenrod|palegreen|paleturquoise|palevioletred|papayawhip|peachpuff|peru|pink|plum|powderblue|purple|rebeccapurple|red|rosybrown|royalblue|saddlebrown|salmon|sandybrown|seagreen|seashell|sienna|silver|skyblue|slateblue|slategray|slategrey|snow|springgreen|steelblue|tan|teal|thistle|tomato|turquoise|violet|wheat|white|whitesmoke|yellow|yellowgreen|[0-9a-f]{6}|[0-9a-f]{3})(?:,#?\w+)?)(\s)/i, ['keyword', 'attribute.value', {token: 'attribute.value', next: '@codeWiki', bracket: '@open'}, 'white']],
                 [/\{{3}/, {token: 'keyword', next: '@code', bracket: '@open'}],
                 [/\}{3}/, {token: 'keyword', bracket: '@close'}],
 
@@ -221,6 +211,7 @@ export default function(monaco) {
                         '@default': {token: 'emphasis', next: '@root.emphasis', bracket: '@open'},
                     }
                 }],
+                [/[^\\=#>\-[\]{}']+(?=.)/, {token: '$S2'}],
                 [/.$/, {
                     cases: {
                         '$S2==strong': {token: '$S2', next: '@pop', bracket: '@close'},
@@ -245,7 +236,7 @@ export default function(monaco) {
                 [/\(/, {token: 'delimiter', next: '@macroArguments', bracket: '@open'}],
                 [/\)/, {token: 'delimiter', bracket: '@close'}],
                 [/math/, {token: 'tag', next: '@macroArgumentWithType.latex'}],
-                [/date|br|include|목차|tableofcontents|각주|footnote|pagecount|age|dday|ruby|anchor|math|youtube|kakaotv|nicovideo/i, 'tag'],
+                [/date|br|include|목차|tableofcontents|각주|footnote|pagecount|age|dday|ruby|anchor|math|clearfix|vote|youtube|navertv|kakaotv|nicovideo/i, 'tag'],
                 [/./, 'invalid'],
             ],
             macroArgumentWithType: [
@@ -282,10 +273,12 @@ export default function(monaco) {
             code: [
                 [/\{{3}/, {token: 'white', next: '@codeInDepth', bracket: '@open'}],
                 [/\}{3}/, {token: '@rematch', next: '@pop', bracket: '@close'}],
+                [/[^{}]+/, ''],
             ],
             codeInDepth: [
                 [/\{{3}/, {token: 'white', next: '@codeInDepth', bracket: '@open'}],
                 [/\}{3}/, {token: 'white', next: '@pop', bracket: '@close'}],
+                [/[^{}]+/, ''],
             ],
             codeSyntax: [
                 [/\s+(\w+)/, {
